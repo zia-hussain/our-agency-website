@@ -22,6 +22,7 @@ const { render } = await import(pathToFileURL(join(dist, "server", "entry-server
 
 const routes = [
   "/",
+  "/audit",
   "/about",
   "/founders/zia-hussain",
   "/founders/omer-gillani",

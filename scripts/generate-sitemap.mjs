@@ -68,6 +68,8 @@ const STATIC_INDEX_ROUTES = [
 //   /portfolio/all   — noIndex is set on AllProjectsPage.tsx; a crawlable
 //                       archive but intentionally not a canonical destination
 //   /review          — X-Robots-Tag: noindex via vercel.json
+//   /audit           — Zia's Instagram-bio landing page; noindex via its own
+//                       <SEO> call and X-Robots-Tag; reached via /ig redirects
 //   /product-rescue/apply, /idea-to-build/apply,
 //   /manual-to-system/apply — noIndex via each page's own <SEO> call; a
 //                       progressive application form has no independent

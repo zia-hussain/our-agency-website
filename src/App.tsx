@@ -40,6 +40,7 @@ const TermsOfServicePage = lazy(() => import("./pages/TermsOfServicePage"));
 const AllProjectsPage = lazy(() => import("./pages/AllProjectsPage"));
 const ClientStoriesPage = lazy(() => import("./pages/ClientStoriesPage"));
 const ReviewPage = lazy(() => import("./pages/ReviewPage"));
+const AuditPage = lazy(() => import("./pages/audit/AuditPage"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 const LoadingFallback = () => (
@@ -53,7 +54,10 @@ const LoadingFallback = () => (
 
 function App() {
   const location = useLocation();
-  const isReviewRoute = location.pathname === '/review';
+  // /review and /audit run in their own shell: no site nav, footer, sticky
+  // bar or back-to-top. /audit is Zia's personal-brand landing page behind
+  // the Instagram bio link — same backend, different skin.
+  const isReviewRoute = location.pathname === '/review' || location.pathname === '/audit';
   const pageViewArmed = useRef(false);
   // /product-rescue/apply and /confirmed get the same treatment as /contact —
   // a self-contained flow of their own, not competing with a generic sticky
@@ -107,7 +111,9 @@ function App() {
   // reporting; page_location keeps the full URL for UTM attribution, which
   // GA4 parses from there automatically.
   useEffect(() => {
-    if (isReviewRoute) return;
+    // /review stays out of reporting (private proposal links). /audit does
+    // NOT: its whole point is measuring Instagram traffic.
+    if (location.pathname === '/review') return;
     // First-touch attribution (utm_*, ?from=, entry path, referrer host) —
     // written once per session, read back by every form submit and website
     // Calendly link. See src/utils/attribution.ts.
@@ -198,6 +204,7 @@ function App() {
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/terms-of-service" element={<TermsOfServicePage />} />
           <Route path="/review" element={<ReviewPage />} />
+          <Route path="/audit" element={<AuditPage />} />
           
           {/* 404 catch-all */}
           <Route path="*" element={<NotFoundPage />} />

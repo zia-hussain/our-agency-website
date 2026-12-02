@@ -8,7 +8,7 @@ export interface LeadData {
   phone?: string;
   message?: string;
   source: string;
-  leadType?: 'general' | 'contact' | 'lead_magnet' | 'roi_calculator' | 'newsletter';
+  leadType?: 'general' | 'contact' | 'lead_magnet' | 'roi_calculator' | 'newsletter' | 'audit';
   magnetName?: string;
   pageUrl?: string;
   userAgent?: string;

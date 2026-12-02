@@ -1,6 +1,15 @@
 {
   "headers": [
     {
+      "source": "/audit",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/review",
       "headers": [
         {
@@ -11,6 +20,21 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/ig",
+      "destination": "/audit?utm_source=instagram&utm_medium=bio&utm_campaign=zia-personal",
+      "permanent": false
+    },
+    {
+      "source": "/ig-reel",
+      "destination": "/audit?utm_source=instagram&utm_medium=reel&utm_campaign=zia-personal",
+      "permanent": false
+    },
+    {
+      "source": "/ig-story",
+      "destination": "/audit?utm_source=instagram&utm_medium=story&utm_campaign=zia-personal",
+      "permanent": false
+    },
     {
       "source": "/offers",
       "destination": "/start",

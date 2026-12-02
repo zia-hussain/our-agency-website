@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { escapeHtml, humanize, isEmail, money } from "./_lib/text.js";
-import { BRAND, detailRows, emailShell, sendResendEmail, statLine } from "./_lib/email.js";
+import { BRAND, detailRows, emailShell, numberedSteps, sendResendEmail, statLine } from "./_lib/email.js";
 import { airtableCreate } from "./_lib/airtable.js";
 import { checkAirtableRateLimit } from "./_lib/rateLimit.js";
 
@@ -109,7 +109,9 @@ const leadNotificationHtml = (lead) => {
     { label: "Page", value: lead.pageUrl || "Unknown" },
     ...metadata,
   ];
-  const actionLabel = lead.leadType === "contact"
+  const actionLabel = lead.leadType === "audit"
+    ? "Read answers before the call"
+    : lead.leadType === "contact"
     ? "Reply personally"
     : lead.leadType === "roi_calculator"
       ? "Review workflow"
@@ -187,6 +189,42 @@ const blueprintEmailHtml = (lead) => emailShell({
   `,
   cta: { href: "https://www.zumetrix.com/contact", label: "Review your MVP idea" },
 });
+
+
+// Free audit (Zia's Instagram-bio funnel, /audit). The visitor has already
+// been shown the Calendly widget on the page, so this email is a receipt
+// and a reminder of what the audit is — not a second ask to book.
+const auditEmailHtml = (lead) => {
+  const first = escapeHtml((lead.name || "there").split(" ")[0]);
+  return emailShell({
+    preheader: "Your answers are with Zia. Here's what happens next.",
+    eyebrow: "Free audit · where you lose money",
+    title: `Got it, ${first}. Your answers are with me.`,
+    intro: `Thanks for being straight about how the business really runs — that's what makes the audit worth anything. If you've already picked a time for our 30 minutes, the calendar invite is in your inbox too. If not, the link below still works.`,
+    content: `
+      ${statLine([
+        { label: "Status", value: "Received", tone: "green" },
+        { label: "Format", value: "30-min video call", tone: "copper" },
+        { label: "Audit", value: "In writing, within 24h", tone: "blue" },
+      ])}
+      <div style="margin-top:34px;">
+        <div style="margin-bottom:14px;color:${BRAND.text};font-size:17px;font-weight:680;">What happens next</div>
+        ${numberedSteps([
+          ["01", "I read your answers before we talk, so we don't spend the call on background."],
+          ["02", "On the call we go through where the time goes, who touches what, and what breaks when they're off."],
+          ["03", "Within 24 hours you get one page: the three leaks, what each costs you a month, and what fixing it would take — whether you fix it with me or not."],
+        ])}
+      </div>
+      <div style="margin-top:30px;padding:0 0 0 20px;border-left:2px solid ${BRAND.accent};">
+        <div style="margin-bottom:9px;color:${BRAND.accent};font-size:11px;font-weight:650;letter-spacing:1.3px;text-transform:uppercase;">What you told me</div>
+        <div style="color:${BRAND.text};font-size:14px;line-height:1.8;white-space:pre-line;">${escapeHtml(lead.message || "")}</div>
+      </div>
+      <p style="margin:28px 0 0;color:${BRAND.muted};font-size:14px;line-height:1.75;">Want to add a screenshot, a number, or a "by the way"? Reply to this email — it comes straight to me.</p>
+      <p style="margin:25px 0 0;color:${BRAND.text};font-size:14px;line-height:1.6;font-weight:650;">Zia Hussain<br><span style="color:${BRAND.subtle};font-weight:400;">Co-founder, Zumetrix Labs</span></p>
+    `,
+    cta: { href: `${process.env.ZIA_CALENDLY_URL || "https://calendly.com/zumetrix-labs/consultation"}?utm_source=email&utm_medium=audit-confirmation&utm_content=free-audit`, label: "Pick a time for the call" },
+  });
+};
 
 const contactEmailHtml = (lead) => {
   const metadata = lead.metadata || {};
@@ -328,6 +366,15 @@ export default async function handler(req, res) {
         to: normalizedLead.email,
         subject: "Your AI automation ROI estimate",
         html: roiEmailHtml(normalizedLead),
+        replyTo: "hello@zumetrix.com",
+      }).catch((error) => ({ sent: false, reason: error.message }));
+    }
+
+    if (normalizedLead.leadType === "audit") {
+      userCopy = await sendResendEmail({
+        to: normalizedLead.email,
+        subject: "Your free audit: what happens next",
+        html: auditEmailHtml(normalizedLead),
         replyTo: "hello@zumetrix.com",
       }).catch((error) => ({ sent: false, reason: error.message }));
     }
