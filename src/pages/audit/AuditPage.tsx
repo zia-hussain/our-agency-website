@@ -38,7 +38,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 const PROOF = { countries: "20+", reviews: "80+", upwork: "5.0", projects: "60+", clients: "50+" };
 const ZIA_CALENDLY_URL: string = (import.meta.env.VITE_ZIA_CALENDLY_URL as string | undefined) || WEBSITE_CALENDLY_URL;
-const WORDS = ["leaks", "loses", "wastes", "bleeds"];
+const WORDS = ["leaks", "loses", "burns"];
 
 // ---------- the check ----------
 type Opt = { id: string; label: string; sub?: string; icon: React.ReactNode };
@@ -78,12 +78,15 @@ type Phase = "form" | "submitting" | "booked" | "failed";
 interface Answers { runsOn: string; leak: string; team: string }
 
 // ---------- brand pieces ----------
-const Mark: React.FC<{ size?: number }> = ({ size = 34 }) => (
+const Mark: React.FC<{ size?: number }> = ({ size = 36 }) => (
   <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
-    <defs><linearGradient id="zm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1E1B18" /><stop offset="1" stopColor="#0B0A09" /></linearGradient></defs>
-    <rect width="40" height="40" rx="11" fill="url(#zm)" />
-    <path d="M11 11h18v4.2L17.2 25H29v4H11v-4.2L22.8 15H11z" fill="#fff" />
-    <circle cx="31" cy="11" r="4" fill={ORANGE} />
+    <defs>
+      <linearGradient id="zm-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F47A4F" /><stop offset="1" stopColor="#D94E20" /></linearGradient>
+      <linearGradient id="zm-hi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.28" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+    </defs>
+    <rect width="40" height="40" rx="12" fill="url(#zm-bg)" />
+    <rect x="1" y="1" width="38" height="19" rx="11" fill="url(#zm-hi)" />
+    <path d="M10.5 10.5h19v5.4L19.4 24.1h10.1v5.4h-19v-5.4L20.6 15.9H10.5z" fill="#fff" />
   </svg>
 );
 
@@ -120,19 +123,21 @@ const Avatar: React.FC<{ name: string; src?: string; size?: number; tone?: strin
   return src ? <img src={src} alt="" width={size} height={size} loading="lazy" className="flex-none rounded-full object-cover object-top" style={{ width: size, height: size, background: CREAM }} /> : <span className="grid flex-none place-items-center rounded-full font-bold" style={{ width: size, height: size, background: tone, color: INK, fontFamily: DISPLAY, fontSize: size * 0.36 }}>{initials}</span>;
 };
 
-// The rolling word inside the dot pill. The pill animates its width.
+// The rolling word inside the dot pill. The pill is sized to the widest
+// word so the headline never re-flows; only the word moves.
 const RollingWord: React.FC<{ reduceMotion: boolean | null }> = ({ reduceMotion }) => {
   const [i, setI] = useState(0);
   useEffect(() => { if (reduceMotion) return; const t = window.setInterval(() => setI((n) => (n + 1) % WORDS.length), 2600); return () => window.clearInterval(t); }, [reduceMotion]);
   return (
-    <motion.span layout transition={{ duration: 0.45, ease: EASE }} className="mx-[0.1em] inline-flex items-center gap-[0.26em] overflow-hidden rounded-full px-[0.42em] align-baseline leading-[1.05]" style={{ background: "rgba(236,91,43,0.13)", verticalAlign: "-0.04em" }}>
-      <span className="inline-block h-[0.3em] w-[0.3em] flex-none rounded-full" style={{ background: ORANGE }} />
-      <span className="relative inline-grid overflow-hidden" style={{ height: "1.1em" }}>
+    <span className="inline-flex items-center gap-[0.24em] rounded-full pl-[0.4em] pr-[0.46em] align-baseline" style={{ background: "rgba(236,91,43,0.13)", lineHeight: 1.12, verticalAlign: "-0.03em" }}>
+      <span className="inline-block h-[0.28em] w-[0.28em] flex-none rounded-full" style={{ background: ORANGE }} />
+      <span className="relative inline-grid justify-items-center overflow-hidden text-center" style={{ lineHeight: 1.12 }}>
+        {WORDS.map((w) => <span key={w} aria-hidden="true" className="invisible whitespace-nowrap" style={{ gridArea: "1 / 1" }}>{w}</span>)}
         <AnimatePresence initial={false} mode="popLayout">
-          <motion.span key={WORDS[i]} initial={{ y: "100%", opacity: 0, filter: "blur(6px)" }} animate={{ y: "0%", opacity: 1, filter: "blur(0px)" }} exit={{ y: "-100%", opacity: 0, filter: "blur(6px)" }} transition={{ duration: 0.55, ease: EASE }} className="block whitespace-nowrap" style={{ color: INK }}>{WORDS[i]}</motion.span>
+          <motion.span key={WORDS[i]} initial={{ y: "110%", opacity: 0, filter: "blur(6px)" }} animate={{ y: "0%", opacity: 1, filter: "blur(0px)" }} exit={{ y: "-110%", opacity: 0, filter: "blur(6px)" }} transition={{ duration: 0.55, ease: EASE }} className="whitespace-nowrap" style={{ gridArea: "1 / 1", color: INK }}>{WORDS[i]}</motion.span>
         </AnimatePresence>
       </span>
-    </motion.span>
+    </span>
   );
 };
 
@@ -353,8 +358,8 @@ const AuditPage: React.FC = () => {
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[900px]" style={{ background: "radial-gradient(60% 50% at 50% 38%, rgba(236,91,43,0.16), transparent 70%)" }} />
         <div className="relative mx-auto max-w-[1120px] px-6 pt-20 text-center sm:pt-28 lg:pt-32">
           <motion.div initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }}><Eyebrow>Free audit · 30 minutes · No pitch</Eyebrow></motion.div>
-          <motion.h1 initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.05, ease: EASE }} style={{ fontFamily: DISPLAY }} className="mx-auto mt-7 max-w-[13ch] text-[46px] font-bold leading-[1.0] tracking-[-0.04em] sm:text-[68px] lg:text-[84px]">
-            Find where your business <RollingWord reduceMotion={reduceMotion} /> money.
+          <motion.h1 initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.05, ease: EASE }} style={{ fontFamily: DISPLAY }} className="mx-auto mt-7 text-[44px] font-bold leading-[1.06] tracking-[-0.04em] sm:text-[66px] lg:text-[82px]">
+            Find where your business<br className="hidden md:block" /> <span className="whitespace-nowrap"><RollingWord reduceMotion={reduceMotion} /> money.</span>
           </motion.h1>
           <motion.p initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.14, ease: EASE }} className="mx-auto mt-7 max-w-[50ch] text-[16.5px] leading-[1.55] sm:text-[18px]" style={{ color: STONE }}>A 30-minute call with me, and you walk away with the three places it leaks — in writing, with a number on each. Free. No deck, no pitch.</motion.p>
           <motion.div initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.22, ease: EASE }} className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
