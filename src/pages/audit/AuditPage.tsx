@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
-import { ArrowRight, Check, Pause, Play, Star } from "lucide-react";
+import { AnimatePresence, LayoutGroup, motion, useInView, useReducedMotion } from "framer-motion";
+import { ArrowRight, BarChart3, BellRing, CalendarDays, Check, FileText, HandCoins, Keyboard, Pause, Play, Receipt, Star, UserPlus } from "lucide-react";
 import SEO from "../../components/common/SEO";
 import PlatformIcon from "../../components/common/PlatformIcon";
 import { TESTIMONIALS } from "../../data/testimonials";
@@ -13,18 +13,17 @@ import { getFirstTouch, WEBSITE_CALENDLY_URL } from "../../utils/attribution";
 /*
  * /audit — the page behind the link in Zia's Instagram bio.
  *
- * The one thing every owner who lands here shares: they're still doing by
- * hand what the business should do on its own. The headline says exactly
- * that; the pill rolls through the jobs they recognise. The hero visual is
- * the leak report itself: a dark card where the hours and money count up
- * and three leaks reveal with their fix.
+ * One idea, said three times with the same vocabulary: the jobs an owner
+ * still does by hand. The headline pill rolls through them; the hero
+ * workflow shows a pulse switching each one from "by hand" to "runs
+ * itself" while the hours-back counter climbs; the form asks which of them
+ * are theirs and prints a receipt of what it costs a year.
  *
- * Order is the argument: pain (hero) → trust (reviews with their best lines
- * lit) → the ask (the form, which answers back with a live estimate as
- * they fill it) → how it works (looping cards) → trust again (three
- * vertical client films on dark) → FAQ → the ask again (dark, glowing).
+ * Order: pain (hero) → trust (reviews, best lines lit) → the form with its
+ * live receipt → how it works → client films zoomed to the real faces →
+ * FAQ → the ask.
  *
- * Logic: tasks + hours + team → live estimate → name + email → Calendly
+ * Logic: jobs + hours + team → live receipt → name + email → Calendly
  * inline, prefilled. routeLead fires generate_lead itself. Noindex.
  */
 
@@ -48,31 +47,31 @@ const BY_HAND = ["invoicing", "follow-ups", "scheduling", "data entry", "reporti
 const MARK_PATH = "M72.8 37.1 L72.2 36.9 L65.1 45.4 L64.6 46.4 L64.4 53.6 L55.2 62.6 L44.1 62.9 L43.9 62.0 L50.9 53.4 L41.5 53.1 L28.1 70.0 L28.1 71.0 L59.1 70.8 L72.8 56.4 Z M71.9 29.0 L40.8 29.2 L27.2 43.4 L27.2 62.9 L28.5 62.4 L35.4 53.4 L35.6 46.2 L45.0 37.1 L55.9 37.1 L55.9 38.1 L49.0 46.5 L58.2 46.9 L71.8 30.0 Z";
 const ZIA = "/profile_images/zia-cutout-sm.webp";
 
-// ---------- the form's vocabulary ----------
-// Ordered by how expensive each usually is; the first selected one becomes
-// the "biggest leak, probably".
-const TASKS = [
-  { id: "invoicing", label: "Invoicing", leak: "invoices going out late" },
-  { id: "chasing", label: "Chasing payments", leak: "payments chased by hand" },
-  { id: "quoting", label: "Quoting", leak: "quotes written from scratch" },
-  { id: "scheduling", label: "Scheduling", leak: "scheduling by phone and memory" },
-  { id: "entry", label: "Data entry", leak: "the same job typed twice" },
-  { id: "followups", label: "Follow-ups", leak: "follow-ups that depend on you remembering" },
-  { id: "reports", label: "Reports", leak: "reports built by hand every week" },
-  { id: "onboarding", label: "Onboarding clients", leak: "onboarding done one message at a time" },
-  { id: "inventory", label: "Stock / inventory", leak: "stock counted by hand" },
+// ---------- the vocabulary: the jobs owners still do by hand ----------
+// The same jobs appear in the headline pill, the hero workflow and the form,
+// so the page says one thing three times.
+type Job = { id: string; label: string; leak: string; icon: React.ReactElement; hrs: number };
+const JOBS: Job[] = [
+  { id: "invoicing", label: "Invoicing", leak: "invoices going out late", icon: <Receipt size={18} />, hrs: 3 },
+  { id: "chasing", label: "Chasing payments", leak: "payments chased by hand", icon: <HandCoins size={18} />, hrs: 2 },
+  { id: "quoting", label: "Quoting", leak: "quotes written from scratch", icon: <FileText size={18} />, hrs: 2 },
+  { id: "scheduling", label: "Scheduling", leak: "scheduling by phone and memory", icon: <CalendarDays size={18} />, hrs: 3 },
+  { id: "entry", label: "Data entry", leak: "the same job typed twice", icon: <Keyboard size={18} />, hrs: 4 },
+  { id: "followups", label: "Follow-ups", leak: "follow-ups that depend on you remembering", icon: <BellRing size={18} />, hrs: 2 },
+  { id: "reporting", label: "Reporting", leak: "reports built by hand every week", icon: <BarChart3 size={18} />, hrs: 1 },
+  { id: "onboarding", label: "Onboarding", leak: "onboarding done one message at a time", icon: <UserPlus size={18} />, hrs: 2 },
 ];
-const HOURS = [
-  { id: "h1", label: "Under 5", perWeek: 3 },
-  { id: "h2", label: "5–10", perWeek: 7.5 },
-  { id: "h3", label: "10–20", perWeek: 15 },
-  { id: "h4", label: "20+", perWeek: 25 },
-];
+const FLOW = ["quoting", "scheduling", "entry", "invoicing", "followups", "reporting"].map((id) => JOBS.find((j) => j.id === id) as Job);
 const TEAM = [
   { id: "t1", label: "Just me" },
   { id: "t2", label: "2–5" },
   { id: "t3", label: "6–15" },
   { id: "t4", label: "16+" },
+];
+const FILMS: { id: "josh" | "reema" | "krystof"; quote: string; role: string }[] = [
+  { id: "josh", quote: "It took them 3 weeks, after I'd tried for 2 years.", role: "Owner & Founder, Fast Track USA" },
+  { id: "reema", quote: "This is the first time it was built right.", role: "Repeat client · sales funnel" },
+  { id: "krystof", quote: "What they built is making us more per customer.", role: "Payments client" },
 ];
 const FAQ = [
   { q: "Is it actually free, or is this a sales call?", a: "Free. No invoice, no obligation. Some calls turn into work for us; most don't, and you keep the report either way. If nothing's worth fixing, I'll say so." },
@@ -117,14 +116,15 @@ const Avatar: React.FC<{ name: string; src?: string; size?: number; tone?: strin
   return src ? <img src={src} alt="" width={size} height={size} loading="lazy" className="flex-none rounded-full object-cover object-top" style={{ width: size, height: size, background: CREAM }} /> : <span className="grid flex-none place-items-center rounded-full font-bold" style={{ width: size, height: size, background: tone, color: INK, fontFamily: DISPLAY, fontSize: size * 0.36 }}>{initials}</span>;
 };
 
-// The rolling job in the dot pill, on its own line so width can change freely.
+// The rolling job in the dot pill. It sits on the first line beside "Still
+// doing"; both are layout-animated so the line re-centres smoothly.
 const Rolling: React.FC<{ words: string[]; reduceMotion: boolean | null }> = ({ words, reduceMotion }) => {
   const [i, setI] = useState(0);
   useEffect(() => { if (reduceMotion) return; const t = window.setInterval(() => setI((n) => (n + 1) % words.length), 2200); return () => window.clearInterval(t); }, [reduceMotion, words.length]);
   return (
-    <motion.span layout transition={{ duration: 0.45, ease: EASE }} className="inline-flex items-center gap-[0.24em] rounded-full pl-[0.4em] pr-[0.46em]" style={{ background: "rgba(236,91,43,0.14)", lineHeight: 1.12 }}>
-      <span className="inline-block h-[0.26em] w-[0.26em] flex-none rounded-full" style={{ background: ORANGE }} />
-      <span className="relative inline-grid overflow-hidden" style={{ lineHeight: 1.12 }}>
+    <motion.span layout transition={{ duration: 0.45, ease: EASE }} className="inline-flex items-center gap-[0.22em] rounded-full pl-[0.36em] pr-[0.42em] align-baseline" style={{ background: "rgba(236,91,43,0.14)", lineHeight: 1.14 }}>
+      <motion.span layout="position" className="inline-block h-[0.24em] w-[0.24em] flex-none rounded-full" style={{ background: ORANGE }} />
+      <span className="relative inline-grid overflow-hidden" style={{ lineHeight: 1.14 }}>
         <AnimatePresence initial={false} mode="popLayout">
           <motion.span key={words[i]} initial={{ y: "110%", opacity: 0, filter: "blur(6px)" }} animate={{ y: "0%", opacity: 1, filter: "blur(0px)" }} exit={{ y: "-110%", opacity: 0, filter: "blur(6px)" }} transition={{ duration: 0.5, ease: EASE }} className="whitespace-nowrap" style={{ gridArea: "1 / 1", color: INK }}>{words[i]}</motion.span>
         </AnimatePresence>
@@ -133,58 +133,81 @@ const Rolling: React.FC<{ words: string[]; reduceMotion: boolean | null }> = ({ 
   );
 };
 
-// Count-up number. Re-runs whenever `run` changes.
-const useCountUp = (to: number, run: number, ms = 1400) => {
-  const [v, setV] = useState(0);
-  useEffect(() => { let raf = 0; const t0 = performance.now(); const tick = (t: number) => { const p = Math.min(1, (t - t0) / ms); const e = 1 - Math.pow(1 - p, 3); setV(Math.round(to * e)); if (p < 1) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf); }, [to, run, ms]);
+// Count towards `to` from wherever the number currently is.
+const useCountUp = (to: number, ms = 600) => {
+  const [v, setV] = useState(to);
+  const cur = useRef(to);
+  useEffect(() => {
+    const from = cur.current; if (from === to) return;
+    let raf = 0; const t0 = performance.now();
+    const tick = (t: number) => { const p = Math.min(1, (t - t0) / ms); const e = 1 - Math.pow(1 - p, 3); const n = Math.round(from + (to - from) * e); cur.current = n; setV(n); if (p < 1) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to, ms]);
   return v;
 };
 
-// ---------- hero visual: the leak report, counting itself up ----------
-const LeakReport: React.FC = () => {
+// ---------- hero visual: the week, switching itself from "by hand" to "runs itself" ----------
+// One pulse travels the line; each job it reaches flips from by-hand to
+// automatic and its hours land in the counter. Then it resets and replays.
+const Autopilot: React.FC<{ reduceMotion: boolean | null }> = ({ reduceMotion }) => {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { amount: 0.4 });
-  const [run, setRun] = useState(0);
-  useEffect(() => { if (!inView) return; setRun((r) => r + 1); const t = window.setInterval(() => setRun((r) => r + 1), 9000); return () => window.clearInterval(t); }, [inView]);
-  const hours = useCountUp(35, run);
-  const money = useCountUp(3480, run, 1800);
-  const leaks = [["Invoicing by hand", "6 days late, on average", "$2,400", 68, "Invoice the minute a job is done", "3 days"], ["The same job typed twice", "into the sheet, then the calendar", "$1,100", 32, "One intake that fills both", "2 weeks"], ["You, answering 'where's my order'", "because nobody else can see it", "9 hrs", 14, "Automatic status texts", "1 day"]];
+  const inView = useInView(ref, { amount: 0.3 });
+  const [t, setT] = useState(reduceMotion ? 6 : 0);
+  useEffect(() => { if (!inView || reduceMotion) return; const id = window.setInterval(() => setT((n) => (n + 1) % 11), 820); return () => window.clearInterval(id); }, [inView, reduceMotion]);
+  const done = Math.min(FLOW.length, t);
+  const all = done === FLOW.length;
+  const back = FLOW.slice(0, done).reduce((a, j) => a + j.hrs, 0);
+  const shown = useCountUp(back, 420);
+  const head = done === 0 ? 0 : ((done - 1) / (FLOW.length - 1)) * 100;
   return (
-    <div ref={ref} className="on-dark relative overflow-hidden rounded-[24px]" style={{ background: INK2, color: "#fff", boxShadow: "0 60px 120px -40px rgba(20,18,16,0.5), 0 0 0 1px rgba(255,255,255,0.06)" }}>
-      <div className="pointer-events-none absolute -left-32 -top-40 h-[420px] w-[420px] rounded-full" style={{ background: "radial-gradient(closest-side, rgba(236,91,43,0.45), transparent)" }} />
-      <div className="pointer-events-none absolute -bottom-40 -right-24 h-[380px] w-[380px] rounded-full" style={{ background: "radial-gradient(closest-side, rgba(236,91,43,0.22), transparent)" }} />
-      <div className="relative flex items-center justify-between border-b px-5 py-3.5 sm:px-7" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
-        <div className="flex items-center gap-2.5 text-[12.5px]"><Mark size={20} color="#fff" /><span className="font-semibold">Your leak report</span><span style={{ color: "rgba(255,255,255,0.5)" }}>· what you get after the call</span></div>
-        <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold" style={{ background: "rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.8)" }}>Sample</span>
-      </div>
-      <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[300px_1fr] lg:gap-10">
-        <div className="flex flex-col justify-between gap-6">
-          <div>
-            <div className="text-[12px] font-semibold uppercase tracking-[0.1em]" style={{ color: "rgba(255,255,255,0.5)" }}>Hours lost every month</div>
-            <div className="mt-2 flex items-baseline gap-2"><span style={{ fontFamily: DISPLAY }} className="text-[72px] font-bold leading-none tracking-[-0.05em] tabular-nums sm:text-[88px]">{hours}</span><span className="text-[15px]" style={{ color: "rgba(255,255,255,0.6)" }}>hrs</span></div>
-            <div className="mt-1 text-[13.5px]" style={{ color: "rgba(255,255,255,0.6)" }}>≈ {Math.max(1, Math.round(hours / 8))} working days you're not getting back</div>
-          </div>
-          <div className="rounded-[16px] p-4" style={{ background: "rgba(255,255,255,0.06)" }}>
-            <div className="text-[12px] font-semibold uppercase tracking-[0.1em]" style={{ color: "rgba(255,255,255,0.5)" }}>What that costs</div>
-            <div className="mt-1.5 flex items-baseline gap-1.5"><span style={{ fontFamily: DISPLAY, color: "#FF8A5B" }} className="text-[38px] font-bold leading-none tracking-[-0.04em] tabular-nums">${money.toLocaleString()}</span><span className="text-[13px]" style={{ color: "rgba(255,255,255,0.6)" }}>a month</span></div>
+    <div ref={ref} className="relative overflow-hidden rounded-[28px] bg-white" style={{ boxShadow: "0 0 0 1px rgba(20,18,16,0.06), 0 2px 6px rgba(20,18,16,0.04), 0 36px 70px -36px rgba(20,18,16,0.28)" }}>
+      <div className="dotgrid pointer-events-none absolute inset-0" />
+      <div className="relative flex flex-wrap items-end justify-between gap-5 px-6 pt-7 sm:px-10 sm:pt-9">
+        <div>
+          <div className="text-[12.5px] font-medium" style={{ color: STONE }}>Your week</div>
+          <div className="relative mt-2 inline-grid grid-cols-2 rounded-full p-1 text-[13.5px] font-semibold" style={{ background: CREAM }}>
+            <motion.span layout transition={{ duration: 0.45, ease: EASE }} className="absolute bottom-1 top-1 rounded-full" style={{ width: "calc(50% - 4px)", left: all ? "50%" : 4, background: all ? INK : "#fff", boxShadow: all ? "none" : "0 1px 2px rgba(20,18,16,0.12)" }} />
+            <span className="relative z-10 px-4 py-1.5 transition-colors duration-300" style={{ color: all ? STONE : INK }}>By hand</span>
+            <span className="relative z-10 px-4 py-1.5 transition-colors duration-300" style={{ color: all ? "#fff" : STONE }}>Runs itself</span>
           </div>
         </div>
-        <div>
-          <div className="flex items-baseline justify-between text-[12px]"><span className="font-semibold uppercase tracking-[0.1em]" style={{ color: "rgba(255,255,255,0.5)" }}>The three leaks</span><span style={{ color: "rgba(255,255,255,0.4)" }}>bar = share of the loss</span></div>
-          <ol className="mt-3 space-y-2.5">
-            {leaks.map(([n, s, v, p, fix, t], i) => (
-              <motion.li key={`${n}-${run}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + i * 0.6, duration: 0.5, ease: EASE }} className="rounded-[14px] p-4" style={{ background: "rgba(255,255,255,0.06)" }}>
-                <div className="flex items-baseline justify-between gap-4"><div><div className="text-[14.5px] font-semibold leading-tight">{n}</div><div className="mt-0.5 text-[12px]" style={{ color: "rgba(255,255,255,0.55)" }}>{s}</div></div><div style={{ fontFamily: DISPLAY }} className="whitespace-nowrap text-[18px] font-bold tracking-[-0.02em]">{v}<span className="text-[11px] font-medium" style={{ color: "rgba(255,255,255,0.5)" }}> / mo</span></div></div>
-                <div className="mt-2.5 h-[5px] w-full overflow-hidden rounded-full" style={{ background: "rgba(255,255,255,0.1)" }}><motion.div key={run} initial={{ width: 0 }} animate={{ width: `${p}%` }} transition={{ delay: 0.7 + i * 0.6, duration: 0.9, ease: EASE }} className="h-full rounded-full" style={{ background: ORANGE }} /></div>
-                <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]"><span className="inline-flex items-center gap-1.5" style={{ color: "rgba(255,255,255,0.8)" }}><Check size={12} strokeWidth={3} style={{ color: GREEN }} />{fix}</span><span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: "rgba(255,255,255,0.1)" }}>{t}</span></div>
-              </motion.li>
-            ))}
+        <div className="text-right">
+          <div className="text-[12.5px] font-medium" style={{ color: STONE }}>Hours back, every week</div>
+          <div style={{ fontFamily: DISPLAY, color: back ? INK : "rgba(20,18,16,0.25)" }} className="mt-1 text-[48px] font-bold leading-none tracking-[-0.04em] tabular-nums transition-colors duration-300 sm:text-[56px]">{shown}<span className="text-[16px] font-semibold tracking-normal" style={{ color: MUTE }}> hrs</span></div>
+        </div>
+      </div>
+
+      <div className="relative px-6 pb-8 pt-9 sm:px-10 sm:pb-10 sm:pt-12">
+        <div className="relative">
+          {/* the line and its pulse (desktop) */}
+          <div className="absolute hidden h-[2px] rounded-full lg:block" style={{ left: "8.333%", right: "8.333%", top: 27, background: "rgba(20,18,16,0.08)" }}>
+            <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${head}%`, background: ORANGE, transition: done === 0 ? "none" : "width .8s linear" }} />
+            <div className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${head}%`, background: ORANGE, boxShadow: "0 0 0 5px rgba(236,91,43,0.18), 0 0 18px rgba(236,91,43,0.7)", opacity: done === 0 || all ? 0 : 1, transition: done === 0 ? "none" : "left .8s linear, opacity .3s" }} />
+          </div>
+          <ol className="relative grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-6 lg:gap-x-0">
+            {FLOW.map((j, i) => { const on = i < done; return (
+              <li key={j.id} className="flex items-center gap-3 lg:flex-col lg:gap-0 lg:text-center">
+                <motion.div animate={on && !reduceMotion ? { scale: [1, 1.14, 1] } : { scale: 1 }} transition={{ duration: 0.45, ease: EASE }} className="relative grid h-14 w-14 flex-none place-items-center rounded-[16px]" style={{ background: on ? ORANGE : "#fff", color: on ? "#fff" : STONE, boxShadow: on ? "0 14px 26px -12px rgba(236,91,43,0.75), inset 0 1px 0 rgba(255,255,255,0.25)" : "inset 0 0 0 1px rgba(20,18,16,0.10), 0 1px 2px rgba(20,18,16,0.04)", transition: "background-color .3s ease, color .3s ease, box-shadow .3s ease" }}>{React.cloneElement(j.icon, { size: 22 })}<AnimatePresence>{on && !reduceMotion && i === done - 1 && <motion.span key="plus" initial={{ opacity: 0, y: 0 }} animate={{ opacity: [0, 1, 0], y: -34 }} exit={{ opacity: 0 }} transition={{ duration: 0.9, ease: "easeOut" }} className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-[13px] font-bold" style={{ color: ORANGE, fontFamily: DISPLAY }}>+{j.hrs} hrs</motion.span>}</AnimatePresence></motion.div>
+                <div className="min-w-0 lg:mt-4">
+                  <div className="text-[14.5px] font-semibold leading-tight">{j.label}</div>
+                  <div className="mt-1.5 h-[22px]">
+                    <AnimatePresence mode="wait" initial={false}>
+                      {on
+                        ? <motion.span key="on" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-semibold" style={{ background: "rgba(47,179,107,0.12)", color: "#1E8A50" }}><Check size={11} strokeWidth={3.5} />Runs itself</motion.span>
+                        : <motion.span key="off" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.2 }} className="inline-flex items-center rounded-full px-2 py-0.5 text-[11.5px] font-medium" style={{ background: CREAM, color: STONE }}>By hand · {j.hrs} hrs</motion.span>}
+                    </AnimatePresence>
+                  </div>
+                </div>
+              </li>
+            ); })}
           </ol>
         </div>
       </div>
-      <div className="relative flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3.5 text-[12.5px] sm:px-7" style={{ borderColor: "rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.7)" }}>
-        <span><span className="font-semibold text-white">What it would take: about 3 weeks.</span> Then it runs without you.</span>
-        <span className="inline-flex items-center gap-2"><Avatar name="Zia Hussain" src={ZIA} size={22} />Prepared by Zia, 24 hours after the call</span>
+
+      <div className="relative flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4 text-[13px] sm:px-10" style={{ borderColor: LINE, color: STONE }}>
+        <span>On the call I find which of these your business can run on its own, and what it's costing you until it does.</span>
+        <span className="inline-flex items-center gap-2 font-medium" style={{ color: INK }}><Avatar name="Zia Hussain" src={ZIA} size={24} />Zia</span>
       </div>
     </div>
   );
@@ -227,21 +250,29 @@ const MiniFix: React.FC = () => (
   </div>
 );
 
-// ---------- vertical client films (the phone in the middle of each frame) ----------
-const Film: React.FC<{ id: "josh" | "reema" | "krystof"; label: string; quote: string }> = ({ id, label, quote }) => {
+// ---------- client films, zoomed to the phone screen inside each frame ----------
+// The source films are 16:9 with the client on a phone in the middle. We
+// scale the video so only that screen shows: a real face, 9:16, no frame.
+const Film: React.FC<{ id: "josh" | "reema" | "krystof"; quote: string; role: string; lift?: boolean }> = ({ id, quote, role, lift }) => {
   const f = TESTIMONIAL_FILMS[id];
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
-  const toggle = () => { const v = ref.current; if (!v) return; if (v.paused) { document.querySelectorAll<HTMLVideoElement>(".zia-audit video").forEach((o) => { if (o !== v) o.pause(); }); v.play().then(() => { setPlaying(true); trackEvent("audit_proof_play", { film: id }); }).catch(() => undefined); } else { v.pause(); setPlaying(false); } };
+  const [started, setStarted] = useState(false);
+  const toggle = () => { const v = ref.current; if (!v) return; if (v.paused) { document.querySelectorAll<HTMLVideoElement>(".zia-audit video").forEach((o) => { if (o !== v) o.pause(); }); v.play().then(() => { setStarted(true); setPlaying(true); trackEvent("audit_proof_play", { film: id }); }).catch(() => undefined); } else { v.pause(); setPlaying(false); } };
   return (
-    <div className="overflow-hidden rounded-[22px] p-2.5" style={{ background: "rgba(255,255,255,0.06)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)" }}>
-      <div className="relative overflow-hidden rounded-[16px] bg-black" style={{ aspectRatio: "9 / 14" }}>
-        <video ref={ref} poster={f.poster} preload="none" playsInline onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} className="absolute inset-0 h-full w-full object-cover" crossOrigin="anonymous"><source src={f.src} type="video/mp4" /><track kind="captions" srcLang="en" label="English" src={f.captionsSrc} default /></video>
-        <button type="button" onClick={toggle} aria-label={playing ? "Pause" : `Play ${f.name}`} className="absolute inset-0 grid place-items-end p-3">
-          <span className="cta inline-flex items-center gap-2 rounded-full bg-white py-1.5 pl-4 pr-1.5 text-[13px] font-semibold" style={{ color: INK }}>{playing ? "Pause" : "Play"}<span className="grid h-7 w-7 place-items-center rounded-full text-white" style={{ background: ORANGE }}>{playing ? <Pause size={11} className="fill-current" strokeWidth={0} /> : <Play size={11} className="ml-0.5 fill-current" strokeWidth={0} />}</span></span>
-        </button>
-      </div>
-      <div className="px-2 pb-1.5 pt-3"><div className="text-[14px] font-semibold text-white">{f.name}</div><div className="text-[12.5px]" style={{ color: "rgba(255,255,255,0.55)" }}>{label}</div><div className="mt-2 text-[13px] leading-snug" style={{ color: "rgba(255,255,255,0.85)" }}>“{quote}”</div></div>
+    <div className={`film relative w-[74vw] max-w-[320px] flex-none snap-center overflow-hidden rounded-[26px] bg-black sm:w-auto sm:max-w-none ${lift ? "lg:-translate-y-7" : ""}`} style={{ aspectRatio: "9 / 16", boxShadow: "0 0 0 1px rgba(20,18,16,0.06), 0 40px 70px -36px rgba(20,18,16,0.5)" }}>
+      <video ref={ref} preload="none" playsInline onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} className="absolute max-w-none" style={{ width: "480%", left: "-190.6%", top: "-36%" }}><source src={f.src} type="video/mp4" /></video>
+      <img src={`/images/video-posters/${id}-portrait.webp`} alt={`${f.name} on camera`} width={540} height={964} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-opacity duration-300" style={{ opacity: started ? 0 : 1 }} />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] transition-opacity duration-300" style={{ background: "linear-gradient(to top, rgba(10,8,6,0.98) 0%, rgba(10,8,6,0.96) 34%, rgba(10,8,6,0.6) 58%, transparent 100%)", opacity: playing ? 0 : 1 }} />
+      <button type="button" onClick={toggle} aria-label={playing ? `Pause ${f.name}` : `Play ${f.name}`} className="absolute inset-0 flex flex-col justify-end p-5 text-left">
+        <span className="absolute left-1/2 top-[38%] grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white transition-all duration-300" style={{ opacity: playing ? 0 : 1, transform: `translate(-50%,-50%) scale(${playing ? 0.8 : 1})`, boxShadow: "0 16px 36px -10px rgba(0,0,0,0.55)" }}><Play size={22} className="ml-1 fill-current" strokeWidth={0} style={{ color: ORANGE }} /></span>
+        <span className="relative block transition-opacity duration-300" style={{ opacity: playing ? 0 : 1 }}>
+          <span style={{ fontFamily: DISPLAY }} className="block text-[21px] font-bold leading-[1.12] tracking-[-0.02em] text-white">“{quote}”</span>
+          <span className="mt-3 block text-[13.5px] font-semibold text-white">{f.name}</span>
+          <span className="block text-[12.5px]" style={{ color: "rgba(255,255,255,0.7)" }}>{role}</span>
+        </span>
+        {playing && <span className="absolute bottom-4 right-4 grid h-10 w-10 place-items-center rounded-full bg-black/55 text-white backdrop-blur"><Pause size={15} className="fill-current" strokeWidth={0} /></span>}
+      </button>
     </div>
   );
 };
@@ -259,7 +290,7 @@ const AuditPage: React.FC = () => {
   const formRef = useRef<HTMLDivElement>(null);
   const heroCtaRef = useRef<HTMLButtonElement>(null);
   const [tasks, setTasks] = useState<string[]>([]);
-  const [hoursId, setHoursId] = useState("");
+  const [hoursWk, setHoursWk] = useState(8);
   const [teamId, setTeamId] = useState("");
   const [phase, setPhase] = useState<Phase>("form");
   const [contact, setContact] = useState({ name: "", email: "", company_confirm: "" });
@@ -282,27 +313,30 @@ const AuditPage: React.FC = () => {
   const started = () => { if (!startedRef.current) { startedRef.current = true; trackEvent("audit_check_start"); } };
   const toggleTask = (id: string) => { started(); setTasks((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id])); };
 
-  const hours = HOURS.find((h) => h.id === hoursId);
   const team = TEAM.find((t) => t.id === teamId);
-  const perMonth = hours ? Math.round(hours.perWeek * 4.3) : 0;
-  const days = perMonth ? Math.max(1, Math.round(perMonth / 8)) : 0;
-  const biggest = TASKS.find((t) => tasks.includes(t.id));
-  const complete = tasks.length > 0 && !!hours && !!team;
-  useEffect(() => { if (complete) trackEvent("audit_check_complete", { tasks: tasks.join(","), hours: hoursId, team: teamId }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [complete]);
-  const estimate = useCountUp(perMonth, perMonth, 700);
+  const chosen = JOBS.filter((j) => tasks.includes(j.id));
+  const has = chosen.length > 0;
+  const perMonth = has ? Math.round(hoursWk * 4.33) : 0;
+  const daysYear = has ? Math.round((hoursWk * 52) / 8) : 0;
+  const each = has ? hoursWk / chosen.length : 0;
+  const biggest = chosen[0];
+  const complete = has && !!team;
+  useEffect(() => { if (complete) trackEvent("audit_check_complete", { tasks: tasks.join(","), hours: hoursWk, team: teamId }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [complete]);
+  const monthShown = useCountUp(perMonth, 500);
+  const daysShown = useCountUp(daysYear, 500);
 
-  const missing = useMemo(() => { const m: string[] = []; if (!tasks.length) m.push("tasks"); if (!hours) m.push("hours"); if (!team) m.push("team"); if (!contact.name.trim()) m.push("name"); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email.trim())) m.push("email"); return m; }, [tasks, hours, team, contact]);
+  const missing = useMemo(() => { const m: string[] = []; if (!tasks.length) m.push("tasks"); if (!team) m.push("team"); if (!contact.name.trim()) m.push("name"); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email.trim())) m.push("email"); return m; }, [tasks, team, contact]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setTouched(true);
     if (phase === "submitting" || contact.company_confirm) return;
     if (missing.length) return;
     setPhase("submitting"); setError(null);
-    const message = [`By hand: ${tasks.map((id) => TASKS.find((t) => t.id === id)?.label).join(", ")}`, `Hours a week on it: ${hours?.label}`, `Team: ${team?.label}`, `Shown: ≈${perMonth} hrs/month · biggest leak probably ${biggest?.leak}`].join("\n");
-    const result = await routeLead({ name: contact.name.trim(), email: contact.email.trim(), message, source: "free_audit", leadType: "audit", metadata: { situation: "A workflow runs on people and spreadsheets", projectType: "Free audit · where you lose money", audit: { tasks, hours: hours?.label, team: team?.label, perMonth, biggest: biggest?.id }, owner: "Zia", marketingConsent: false } });
+    const message = [`By hand: ${chosen.map((j) => j.label).join(", ")}`, `Hours a week on it: ${hoursWk}`, `Team: ${team?.label}`, `Shown: ≈${perMonth} hrs/month, ${daysYear} working days/year · biggest leak probably ${biggest?.leak}`].join("\n");
+    const result = await routeLead({ name: contact.name.trim(), email: contact.email.trim(), message, source: "free_audit", leadType: "audit", metadata: { situation: "A workflow runs on people and spreadsheets", projectType: "Free audit · where you lose money", audit: { tasks, hoursWk, team: team?.label, perMonth, daysYear, biggest: biggest?.id }, owner: "Zia", marketingConsent: false } });
     if (!result.success) { setPhase("failed"); setError(result.error || "Something went wrong on our side."); trackEvent("audit_submit_failed"); return; }
     // routeLead fires generate_lead (method: lead_free_audit).
-    trackEvent("audit_submitted", { hours: hoursId, team: teamId, tasks: tasks.length });
+    trackEvent("audit_submitted", { hours: hoursWk, team: teamId, tasks: tasks.length });
     setPhase("booked");
   };
   const calendlyUrl = useMemo(() => {
@@ -325,15 +359,43 @@ const AuditPage: React.FC = () => {
   const stickyHidden = formInView || heroCtaInView || phase === "booked";
   const reveal = (delay = 0) => revealProps(reduceMotion, delay);
   const tones = ["#FBE3D9", "#DDE9FB", "#E3F3E8", "#F3E8FB", "#FBF3D9", "#E8F1F3"];
-  const input = "w-full rounded-[12px] bg-white px-4 text-[15px] leading-none outline-none placeholder:text-[#B5AEA5]";
-  const inputStyle = (bad: boolean): React.CSSProperties => ({ fontFamily: SANS, color: INK, height: 52, boxShadow: `inset 0 0 0 1px ${bad ? ORANGE : "rgba(20,18,16,0.14)"}` });
-  const Chip: React.FC<{ on: boolean; onClick: () => void; children: React.ReactNode; big?: boolean }> = ({ on, onClick, children, big }) => (
-    <button type="button" onClick={onClick} aria-pressed={on} className={`chip inline-flex items-center gap-2 rounded-full font-medium ${big ? "px-4 py-2.5 text-[14px]" : "px-3.5 py-2 text-[13.5px]"}`} style={{ background: on ? INK : "#fff", color: on ? "#fff" : INK, boxShadow: `inset 0 0 0 1px ${on ? INK : "rgba(20,18,16,0.14)"}` }}>
-      <span className="grid h-4 w-4 place-items-center rounded-full" style={{ background: on ? ORANGE : "rgba(20,18,16,0.07)", color: "#fff" }}>{on && <Check size={10} strokeWidth={3.5} />}</span>{children}
-    </button>
+  const input = "w-full rounded-[14px] bg-white px-4 text-[15.5px] leading-none outline-none placeholder:text-[#B5AEA5]";
+  const inputStyle = (bad: boolean): React.CSSProperties => ({ fontFamily: SANS, color: INK, height: 56, boxShadow: `inset 0 0 0 1px ${bad ? ORANGE : "rgba(20,18,16,0.14)"}` });
+  const Q: React.FC<{ n: string; children: React.ReactNode; hint?: string; bad?: boolean }> = ({ n, children, hint, bad }) => (
+    <div className="flex items-baseline justify-between gap-4">
+      <div className="flex items-baseline gap-3"><span style={{ fontFamily: DISPLAY, color: bad ? ORANGE : MUTE }} className="text-[13px] font-bold tabular-nums">{n}</span><span style={{ fontFamily: DISPLAY, color: bad ? ORANGE : INK }} className="text-[19px] font-bold tracking-[-0.02em] sm:text-[21px]">{children}</span></div>
+      {hint && <span className="hidden whitespace-nowrap text-[12.5px] sm:inline" style={{ color: MUTE }}>{hint}</span>}
+    </div>
   );
-  const StepLabel: React.FC<{ n: number; children: React.ReactNode; bad?: boolean; done?: boolean }> = ({ n, children, bad, done }) => (
-    <div className="flex items-center gap-3"><span className="grid h-7 w-7 flex-none place-items-center rounded-full text-[12px] font-bold text-white" style={{ background: done ? GREEN : bad ? ORANGE : INK, fontFamily: DISPLAY }}>{done ? <Check size={13} strokeWidth={3} /> : n}</span><span className="text-[16px] font-semibold">{children}</span></div>
+
+  const receipt = (
+              <div className="receipt mono bg-white px-6 pb-10 pt-7 text-[13px]" style={{ borderRadius: "14px 14px 0 0", color: INK }}>
+                <div className="flex items-center justify-between"><Mark size={26} /><span className="text-[11px]" style={{ color: MUTE }}>LEAK ESTIMATE · NO. 0001</span></div>
+                <div className="mt-4 border-t border-dashed pt-4" style={{ borderColor: "rgba(20,18,16,0.25)" }}>
+                  <div className="text-[11px] font-bold tracking-[0.08em]" style={{ color: MUTE }}>DONE BY HAND, PER WEEK</div>
+                  <div className="mt-2 min-h-[96px]">
+                    <AnimatePresence initial={false}>
+                      {chosen.map((j) => (
+                        <motion.div key={j.id} layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.25, ease: EASE }} className="overflow-hidden"><div className="flex items-baseline py-[3px]"><span>{j.label}</span><span className="leader" /><span className="tabular-nums">{each.toFixed(1)} h</span></div></motion.div>
+                      ))}
+                    </AnimatePresence>
+                    {!has && <div className="py-6 text-center text-[12.5px]" style={{ color: MUTE }}>← Tap what you do by hand</div>}
+                  </div>
+                </div>
+                <div className="mt-2 border-t border-dashed pt-3" style={{ borderColor: "rgba(20,18,16,0.25)" }}>
+                  <div className="flex items-baseline py-[3px]"><span>Per week</span><span className="leader" /><span className="tabular-nums">{has ? hoursWk : "—"} h</span></div>
+                  <div className="flex items-baseline py-[3px]"><span>Per month</span><span className="leader" /><span className="tabular-nums">{has ? monthShown : "—"} h</span></div>
+                </div>
+                <div className="mt-3 border-t-2 pt-4" style={{ borderColor: INK }}>
+                  <div className="text-[11px] font-bold tracking-[0.08em]" style={{ color: MUTE }}>TOTAL, EVERY YEAR</div>
+                  <div className="mt-1 flex items-baseline gap-2"><span className="text-[46px] font-bold leading-none tracking-[-0.04em] tabular-nums" style={{ color: has ? ORANGE : "rgba(20,18,16,0.2)" }}>{has ? daysShown : "—"}</span><span className="text-[13px] font-medium">working days</span></div>
+                  <div className="mt-2 text-[12px] leading-[1.5]" style={{ color: STONE }}>{has ? "spent on work the business could do on its own." : "appears as you tap."}</div>
+                </div>
+                <div className="mt-4 rounded-[10px] p-3 text-[12px] leading-[1.5]" style={{ background: CREAM }}>
+                  <span className="font-bold">BIGGEST LEAK, PROBABLY: </span><AnimatePresence mode="wait" initial={false}><motion.span key={biggest?.id || "none"} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} style={{ color: biggest ? INK : MUTE }}>{biggest ? biggest.leak : "tap a job to find out"}</motion.span></AnimatePresence>
+                </div>
+                <div className="mt-4 flex items-center gap-3 text-[11.5px]" style={{ color: STONE }}><Avatar name="Zia Hussain" src={ZIA} size={30} /><span>The call finds all three leaks and the fix for each. — Zia</span></div>
+              </div>
   );
 
   return (
@@ -341,7 +403,7 @@ const AuditPage: React.FC = () => {
       <SEO title="Still doing it by hand? Find where your business leaks money — Zia Hussain" description="A free 30-minute call with Zia Hussain, co-founder of Zumetrix Labs. You leave with the three places your business loses money, in writing. No pitch." url="https://zumetrix.com/audit" noIndex />
       <Helmet>
         <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@600;700;800&family=Funnel+Sans:wght@400;500;600;700&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@600;700;800&family=Funnel+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" />
         <meta name="theme-color" content={BG} />
         <style>{`
           .zia-audit ::selection { background: ${ORANGE}; color: #fff; }
@@ -353,13 +415,25 @@ const AuditPage: React.FC = () => {
           .zia-audit .cta-arrow { transition: transform .25s cubic-bezier(.22,1,.36,1); }
           .zia-audit .cta:hover .cta-arrow { transform: translateX(3px); }
           .zia-audit .cta-ghost:hover { background: #fff !important; }
-          .zia-audit .chip { transition: transform .15s cubic-bezier(.22,1,.36,1), box-shadow .15s ease, background-color .15s ease, color .15s ease; }
-          .zia-audit .chip:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px rgba(20,18,16,.45); }
-          .zia-audit input:focus { box-shadow: inset 0 0 0 1.5px ${INK}, 0 0 0 4px rgba(20,18,16,0.06) !important; }
-          .zia-audit video::cue { background: rgba(0,0,0,.55); color: #fff; font-family: ${SANS}; font-size: 15px; }
+          .zia-audit .jobtile { transition: transform .18s cubic-bezier(.22,1,.36,1), box-shadow .18s ease, background-color .18s ease, color .18s ease; }
+          .zia-audit .jobtile:hover { transform: translateY(-2px); }
+          .zia-audit .jobtile:active { transform: scale(.98); }
+          .zia-audit .seg { transition: color .2s ease; }
+          .zia-audit input[type=text]:focus, .zia-audit input[type=email]:focus, .zia-audit input:not([type]):focus { box-shadow: inset 0 0 0 1.5px ${INK}, 0 0 0 4px rgba(20,18,16,0.06) !important; }
+          .zia-audit .zr { -webkit-appearance: none; appearance: none; width: 100%; height: 10px; border-radius: 99px; outline: none; cursor: pointer; background: linear-gradient(to right, ${ORANGE} var(--p), rgba(20,18,16,0.10) var(--p)); }
+          .zia-audit .zr::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 2px solid ${INK}; box-shadow: 0 6px 14px -4px rgba(20,18,16,.45); transition: transform .15s ease; }
+          .zia-audit .zr::-webkit-slider-thumb:hover { transform: scale(1.08); }
+          .zia-audit .zr::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 2px solid ${INK}; box-shadow: 0 6px 14px -4px rgba(20,18,16,.45); }
+          .zia-audit .zr:focus-visible { box-shadow: 0 0 0 4px rgba(236,91,43,.2); }
           .zia-audit .card { background: #fff; border-radius: 22px; box-shadow: 0 1px 2px rgba(20,18,16,.04), 0 0 0 1px ${LINE}; }
           .zia-audit .lift { transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease; }
           .zia-audit .lift:hover { transform: translateY(-4px); box-shadow: 0 30px 50px -28px rgba(20,18,16,.3), 0 0 0 1px ${LINE}; }
+          .zia-audit .dotgrid { background-image: radial-gradient(rgba(20,18,16,.09) 1px, transparent 1.2px); background-size: 22px 22px; -webkit-mask-image: radial-gradient(90% 90% at 50% 40%, #000 20%, transparent 100%); mask-image: radial-gradient(90% 90% at 50% 40%, #000 20%, transparent 100%); }
+          .zia-audit .receipt { -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%; }
+          .zia-audit .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+          .zia-audit .leader { flex: 1; border-bottom: 1.5px dotted rgba(20,18,16,.22); transform: translateY(-4px); margin: 0 8px; }
+          .zia-audit .film { transition: transform .3s cubic-bezier(.22,1,.36,1), box-shadow .3s ease; }
+          .zia-audit .noscroll::-webkit-scrollbar { display: none; } .zia-audit .noscroll { scrollbar-width: none; }
           @media (prefers-reduced-motion: no-preference) {
             .zia-audit .dot::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid rgba(47,179,107,.35); animation: zia-pulse 2s ease-out infinite; }
             @keyframes zia-pulse { 0% { transform: scale(.7); opacity: 1 } 100% { transform: scale(1.6); opacity: 0 } }
@@ -377,17 +451,18 @@ const AuditPage: React.FC = () => {
       </header>
 
       {/* =========================================================== HERO */}
-      <section className="relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[900px]" style={{ background: "radial-gradient(60% 50% at 50% 36%, rgba(236,91,43,0.18), transparent 70%)" }} />
+      <section className="relative">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[820px]" style={{ background: "radial-gradient(60% 50% at 50% 34%, rgba(236,91,43,0.17), transparent 70%)" }} />
         <div className="relative mx-auto max-w-[1120px] px-6 pt-16 text-center sm:pt-24 lg:pt-28">
           <motion.div initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }}><Eyebrow>Free 30-minute leak audit · no pitch</Eyebrow></motion.div>
-          <motion.h1 initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.05, ease: EASE }} style={{ fontFamily: DISPLAY }} className="mx-auto mt-7 text-[44px] font-bold leading-[1.06] tracking-[-0.04em] sm:text-[64px] lg:text-[80px]">
-            <span className="block">Still doing</span>
-            <span className="block"><Rolling words={BY_HAND} reduceMotion={reduceMotion} /></span>
-            <span className="block">by hand?</span>
+          <motion.h1 initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.05, ease: EASE }} style={{ fontFamily: DISPLAY }} className="mx-auto mt-7 text-[44px] font-bold leading-[1.1] tracking-[-0.04em] sm:text-[60px] lg:text-[80px]">
+            <LayoutGroup>
+              <span className="flex flex-wrap items-center justify-center gap-x-[0.24em] sm:flex-nowrap sm:whitespace-nowrap"><motion.span layout="position" transition={{ duration: 0.45, ease: EASE }}>Still doing</motion.span><Rolling words={BY_HAND} reduceMotion={reduceMotion} /></span>
+              <span className="block">by hand?</span>
+            </LayoutGroup>
           </motion.h1>
           <motion.p initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.14, ease: EASE }} className="mx-auto mt-7 max-w-[52ch] text-[17px] leading-[1.55] sm:text-[19px]" style={{ color: STONE }}>
-            Every hour of it is money quietly leaving your business — and a business that can't run without you. In 30 minutes I'll show you exactly where it leaks, what it's costing, and what it would take to make it run on its own.
+            Every hour of it is money quietly leaving your business. In 30 minutes I'll show you exactly where it leaks, what it's costing, and what it would take to make it run without you.
           </motion.p>
           <motion.div initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.22, ease: EASE }} className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Cta size="lg" innerRef={heroCtaRef} onClick={() => scrollTo("hero")}>Find my leaks, free</Cta>
@@ -397,11 +472,11 @@ const AuditPage: React.FC = () => {
             <li className="flex items-center gap-2"><PlatformIcon platform="Upwork" size={13} />{PROOF.upwork} on Upwork</li><li className="flex items-center gap-2"><Stars size={11} />{PROOF.reviews} five-star reviews</li><li>Owners in {PROOF.countries} countries</li>
           </motion.ul>
         </div>
-        <motion.div initial={reduceMotion ? false : { opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.3, ease: EASE }} className="relative mx-auto mt-16 max-w-[1020px] px-6 sm:mt-20"><LeakReport /></motion.div>
+        <motion.div initial={reduceMotion ? false : { opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.3, ease: EASE }} className="relative mx-auto mt-14 max-w-[1040px] px-6 sm:mt-20"><Autopilot reduceMotion={reduceMotion} /></motion.div>
       </section>
 
       {/* ========================================================= REVIEWS */}
-      <section className="mx-auto max-w-[1120px] px-6 pt-24 sm:pt-28">
+      <section className="mx-auto max-w-[1120px] px-6 pt-28 sm:pt-32">
         <motion.div {...reveal()} className="flex flex-col items-center justify-between gap-5 sm:flex-row">
           <div className="flex items-center gap-4"><span className="grid h-12 w-12 place-items-center rounded-[12px] text-white" style={{ background: "#14A800" }}><PlatformIcon platform="Upwork" size={22} className="text-white" /></span><div><div className="flex items-center gap-2"><Stars size={13} /><span className="text-[14px] font-semibold">{PROOF.upwork} on Upwork</span></div><div className="text-[13px]" style={{ color: STONE }}>{PROOF.reviews} five-star reviews across platforms, every one verified</div></div></div>
           <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-2">{(["Upwork", "Fiverr", "Trustpilot", "Clutch", "Google"] as const).map((p) => <span key={p} className="inline-flex items-center gap-2 text-[15px] font-bold" style={{ color: "#7A736B" }}><PlatformIcon platform={p} size={17} />{p}</span>)}</div>
@@ -418,79 +493,76 @@ const AuditPage: React.FC = () => {
       </section>
 
       {/* ============================================================ FORM */}
-      <section ref={formRef} id="audit" className="mx-auto max-w-[1120px] scroll-mt-20 px-6 pt-24 sm:pt-32">
-        <motion.div {...reveal()} className="mx-auto max-w-[680px] text-center"><Eyebrow>Takes about a minute</Eyebrow><h2 style={{ fontFamily: DISPLAY }} className="mt-5 text-[34px] font-bold leading-[1.04] tracking-[-0.035em] sm:text-[48px]">See your leak estimate before you book.</h2><p className="mx-auto mt-4 max-w-[46ch] text-[16px] leading-[1.55]" style={{ color: STONE }}>Three quick picks and the number appears on the right. Then tell me where to send the full report.</p></motion.div>
-        <div className="mt-12 overflow-hidden rounded-[28px]" style={{ boxShadow: `0 1px 2px rgba(20,18,16,.04), 0 50px 100px -40px rgba(20,18,16,.35), 0 0 0 1px ${LINE}` }}>
-          <div className="grid lg:grid-cols-[1fr_380px]">
-            <div className="bg-white p-6 sm:p-9">
-              {phase !== "booked" ? (
-                <form onSubmit={submit} noValidate className="space-y-9">
-                  <div className="absolute -left-[9999px] top-0" aria-hidden="true"><label htmlFor="audit_company_confirm">Leave this field empty</label><input id="audit_company_confirm" name="company_confirm" type="text" tabIndex={-1} autoComplete="off" value={contact.company_confirm} onChange={(e) => setContact((c) => ({ ...c, company_confirm: e.target.value }))} /></div>
-                  <div>
-                    <StepLabel n={1} done={tasks.length > 0} bad={touched && missing.includes("tasks")}>What do you still do by hand? <span className="font-normal" style={{ color: MUTE }}>Pick all that apply</span></StepLabel>
-                    <div className="mt-4 flex flex-wrap gap-2 sm:pl-10">{TASKS.map((t) => <Chip key={t.id} big on={tasks.includes(t.id)} onClick={() => toggleTask(t.id)}>{t.label}</Chip>)}</div>
-                  </div>
-                  <div>
-                    <StepLabel n={2} done={!!hours} bad={touched && missing.includes("hours")}>Hours a week it eats, roughly</StepLabel>
-                    <div className="mt-4 flex flex-wrap gap-2 sm:pl-10">{HOURS.map((h) => <Chip key={h.id} big on={hoursId === h.id} onClick={() => { started(); setHoursId(h.id); }}>{h.label}</Chip>)}</div>
-                  </div>
-                  <div>
-                    <StepLabel n={3} done={!!team} bad={touched && missing.includes("team")}>People in the business, including you</StepLabel>
-                    <div className="mt-4 flex flex-wrap gap-2 sm:pl-10">{TEAM.map((t) => <Chip key={t.id} big on={teamId === t.id} onClick={() => { started(); setTeamId(t.id); }}>{t.label}</Chip>)}</div>
-                  </div>
-                  <div className="border-t pt-8" style={{ borderColor: LINE }}>
-                    <StepLabel n={4} bad={touched && (missing.includes("name") || missing.includes("email"))}>Where should I send the full report?</StepLabel>
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2 sm:pl-10">
-                      <input id="audit_name" className={input} style={inputStyle(touched && missing.includes("name"))} placeholder="Your name" value={contact.name} onChange={(e) => setContact((c) => ({ ...c, name: e.target.value }))} autoComplete="name" aria-label="Your name" />
-                      <input id="audit_email" type="email" inputMode="email" className={input} style={inputStyle(touched && missing.includes("email"))} placeholder="you@company.com" value={contact.email} onChange={(e) => setContact((c) => ({ ...c, email: e.target.value }))} autoComplete="email" aria-label="Email" />
-                    </div>
-                    {touched && missing.length > 0 && <p role="alert" className="mt-3 text-[13.5px] font-medium sm:pl-10" style={{ color: ORANGE }}>{missing.includes("tasks") || missing.includes("hours") || missing.includes("team") ? "Finish the three picks above so the call is about your business, not a generic one." : missing.includes("email") && contact.email ? "That email doesn't look right." : "I need a name and an email to send the report to."}</p>}
-                    <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:pl-10">
-                      <Cta type="submit" size="lg" disabled={phase === "submitting"} className="w-full sm:w-auto">{phase === "submitting" ? "One second…" : "Book my free 30-minute call"}</Cta>
-                      <span className="text-[12.5px]" style={{ color: MUTE }}>Used to prepare your report. Nothing else, ever.</span>
-                    </div>
-                  </div>
-                </form>
-              ) : (
-                <div>
-                  <div className="flex items-center gap-2 text-[13px] font-semibold" style={{ color: GREEN }}><span className="grid h-5 w-5 place-items-center rounded-full text-white" style={{ background: GREEN }}><Check size={12} strokeWidth={3} /></span>Got it, {contact.name.trim().split(" ")[0]}. Last step.</div>
-                  <h3 style={{ fontFamily: DISPLAY }} className="mt-3 text-[26px] font-bold leading-[1.02] tracking-[-0.03em] sm:text-[30px]">Pick a time that suits you.</h3>
-                  <p className="mt-2 text-[14.5px]" style={{ color: STONE }}>Thirty minutes, on video, in your timezone. The link lands in your inbox the moment you choose.</p>
-                  <div className="calendly-inline-widget mt-4" data-url={calendlyUrl} style={{ minWidth: "320px", height: "680px" }} />
-                  <div className="mt-2 text-center text-[12.5px]" style={{ color: MUTE }}>Calendar not loading? <a href={calendlyUrl} target="_blank" rel="noopener" className="font-semibold underline underline-offset-4" style={{ color: INK }}>Open it in a new tab</a>.</div>
-                </div>
-              )}
-            </div>
+      <section ref={formRef} id="audit" className="mx-auto max-w-[1120px] scroll-mt-20 px-6 pt-28 sm:pt-32">
+        <motion.div {...reveal()} className="mx-auto max-w-[680px] text-center"><Eyebrow>Takes about a minute</Eyebrow><h2 style={{ fontFamily: DISPLAY }} className="mt-5 text-[34px] font-bold leading-[1.04] tracking-[-0.035em] sm:text-[48px]">Add up what it's costing you.</h2><p className="mx-auto mt-4 max-w-[44ch] text-[16px] leading-[1.55]" style={{ color: STONE }}>Tap what you still do by hand. Your receipt builds itself on the right.</p></motion.div>
 
-            {/* live estimate */}
-            <div className="on-dark relative flex flex-col justify-between overflow-hidden p-7 sm:p-9" style={{ background: INK2, color: "#fff" }}>
-              <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full" style={{ background: "radial-gradient(closest-side, rgba(236,91,43,0.5), transparent)" }} />
-              <div className="relative">
-                <div className="text-[12px] font-semibold uppercase tracking-[0.1em]" style={{ color: "rgba(255,255,255,0.5)" }}>Your leak estimate</div>
-                <div className="mt-3 flex items-baseline gap-2">
-                  <span style={{ fontFamily: DISPLAY, color: perMonth ? "#fff" : "rgba(255,255,255,0.18)" }} className="text-[80px] font-bold leading-none tracking-[-0.05em] tabular-nums">{perMonth ? estimate : "—"}</span>
-                  <span className="text-[15px]" style={{ color: "rgba(255,255,255,0.6)" }}>hrs / month</span>
+        <div className="mt-12 grid gap-6 lg:grid-cols-[1fr_400px] lg:items-start">
+          {/* the questions */}
+          <div className="card p-6 sm:p-9" style={{ borderRadius: 28 }}>
+            {phase !== "booked" ? (
+              <form onSubmit={submit} noValidate>
+                <div className="absolute -left-[9999px] top-0" aria-hidden="true"><label htmlFor="audit_company_confirm">Leave this field empty</label><input id="audit_company_confirm" name="company_confirm" type="text" tabIndex={-1} autoComplete="off" value={contact.company_confirm} onChange={(e) => setContact((c) => ({ ...c, company_confirm: e.target.value }))} /></div>
+
+                <Q n="01" hint="Pick all that apply" bad={touched && missing.includes("tasks")}>What do you still do by hand?</Q>
+                <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  {JOBS.map((j) => { const on = tasks.includes(j.id); return (
+                    <button key={j.id} type="button" onClick={() => toggleTask(j.id)} aria-pressed={on} className="jobtile relative flex flex-col items-start gap-3 rounded-[16px] p-3.5 text-left" style={{ background: on ? INK : "#fff", color: on ? "#fff" : INK, boxShadow: on ? "0 16px 28px -16px rgba(20,18,16,0.6)" : "inset 0 0 0 1px rgba(20,18,16,0.12)" }}>
+                      <span className="grid h-10 w-10 place-items-center rounded-[12px]" style={{ background: on ? ORANGE : CREAM, color: on ? "#fff" : STONE, transition: "background-color .18s ease, color .18s ease" }}>{j.icon}</span>
+                      <span className="text-[14px] font-semibold leading-tight">{j.label}</span>
+                      <span className="absolute right-3 top-3 grid h-5 w-5 place-items-center rounded-full" style={{ background: on ? "rgba(255,255,255,0.16)" : "transparent", boxShadow: on ? "none" : "inset 0 0 0 1.5px rgba(20,18,16,0.16)" }}>{on && <Check size={11} strokeWidth={3.5} />}</span>
+                    </button>
+                  ); })}
                 </div>
-                <div className="mt-2 min-h-[22px] text-[14px]" style={{ color: "rgba(255,255,255,0.65)" }}>{perMonth ? `≈ ${days} working day${days > 1 ? "s" : ""} a month, spent on work the business should do itself.` : "Pick your hours and it appears here."}</div>
-                <div className="mt-7 space-y-3">
-                  <div className="rounded-[14px] p-4" style={{ background: "rgba(255,255,255,0.06)" }}>
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.1em]" style={{ color: "rgba(255,255,255,0.5)" }}>Biggest leak, probably</div>
-                    <AnimatePresence mode="wait" initial={false}><motion.div key={biggest?.id || "none"} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.25 }} className="mt-1.5 text-[15px] font-semibold" style={{ color: biggest ? "#FF8A5B" : "rgba(255,255,255,0.3)" }}>{biggest ? biggest.leak : "Pick what you do by hand"}</motion.div></AnimatePresence>
-                  </div>
-                  <div className="rounded-[14px] p-4" style={{ background: "rgba(255,255,255,0.06)" }}>
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.1em]" style={{ color: "rgba(255,255,255,0.5)" }}>What the call gives you</div>
-                    <ul className="mt-2 space-y-1.5 text-[13.5px]">{["All three leaks, with a cost on each", "The fix, and how long it takes", "A report you keep, whatever you decide"].map((l) => <li key={l} className="flex items-start gap-2"><Check size={13} strokeWidth={3} className="mt-[3px] flex-none" style={{ color: GREEN }} /><span style={{ color: "rgba(255,255,255,0.85)" }}>{l}</span></li>)}</ul>
-                  </div>
+
+                <div className="mt-10"><Q n="02">How many hours a week does it eat?</Q></div>
+                <div className="mt-5 rounded-[18px] p-5" style={{ background: CREAM }}>
+                  <div className="flex items-end justify-between"><div className="flex items-baseline gap-2"><span style={{ fontFamily: DISPLAY }} className="text-[44px] font-bold leading-none tracking-[-0.04em] tabular-nums">{hoursWk}{hoursWk === 40 ? "+" : ""}</span><span className="text-[14px]" style={{ color: STONE }}>hours a week, roughly</span></div></div>
+                  <input id="audit_hours" type="range" min={1} max={40} step={1} value={hoursWk} onChange={(e) => { started(); setHoursWk(Number(e.target.value)); }} className="zr mt-5" style={{ ["--p" as string]: `${((hoursWk - 1) / 39) * 100}%` }} aria-label="Hours a week spent on manual work" />
+                  <div className="mt-2 flex justify-between text-[11.5px]" style={{ color: MUTE }}><span>1</span><span>10</span><span>20</span><span>30</span><span>40+</span></div>
                 </div>
+
+                <div className="mt-10"><Q n="03" bad={touched && missing.includes("team")}>How many people, including you?</Q></div>
+                <div className="relative mt-5 grid grid-cols-4 rounded-[16px] p-1.5" style={{ background: CREAM }}>
+                  {TEAM.map((t) => { const on = teamId === t.id; return (
+                    <button key={t.id} type="button" onClick={() => { started(); setTeamId(t.id); }} aria-pressed={on} className="seg relative z-10 rounded-[12px] py-3 text-[14.5px] font-semibold" style={{ color: on ? INK : STONE }}>
+                      {on && <motion.span layoutId="seg" transition={{ duration: 0.35, ease: EASE }} className="absolute inset-0 -z-10 rounded-[12px] bg-white" style={{ boxShadow: "0 2px 6px rgba(20,18,16,0.12), 0 0 0 1px rgba(20,18,16,0.04)" }} />}{t.label}
+                    </button>
+                  ); })}
+                </div>
+
+                <div className="mt-10 lg:hidden" style={{ filter: "drop-shadow(0 18px 26px rgba(20,18,16,0.16))" }}>{receipt}</div>
+
+                <div className="mt-10"><Q n="04" bad={touched && (missing.includes("name") || missing.includes("email"))}>Where should I send the full report?</Q></div>
+                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <input id="audit_name" className={input} style={inputStyle(touched && missing.includes("name"))} placeholder="Your name" value={contact.name} onChange={(e) => setContact((c) => ({ ...c, name: e.target.value }))} autoComplete="name" aria-label="Your name" />
+                  <input id="audit_email" type="email" inputMode="email" className={input} style={inputStyle(touched && missing.includes("email"))} placeholder="you@company.com" value={contact.email} onChange={(e) => setContact((c) => ({ ...c, email: e.target.value }))} autoComplete="email" aria-label="Email" />
+                </div>
+                {touched && missing.length > 0 && <p role="alert" className="mt-3 text-[13.5px] font-medium" style={{ color: ORANGE }}>{missing.includes("tasks") ? "Tap at least one thing you still do by hand." : missing.includes("team") ? "Pick your team size so the call is about your business." : missing.includes("email") && contact.email ? "That email doesn't look right." : "I need a name and an email to send the report to."}</p>}
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <Cta type="submit" size="lg" disabled={phase === "submitting"} className="w-full sm:w-auto">{phase === "submitting" ? "One second…" : "Book my free 30-minute call"}</Cta>
+                  <span className="text-[12.5px]" style={{ color: MUTE }}>Used to prepare your report. Nothing else, ever.</span>
+                </div>
+              </form>
+            ) : (
+              <div>
+                <div className="flex items-center gap-2 text-[13px] font-semibold" style={{ color: GREEN }}><span className="grid h-5 w-5 place-items-center rounded-full text-white" style={{ background: GREEN }}><Check size={12} strokeWidth={3} /></span>Got it, {contact.name.trim().split(" ")[0]}. Last step.</div>
+                <h3 style={{ fontFamily: DISPLAY }} className="mt-3 text-[26px] font-bold leading-[1.02] tracking-[-0.03em] sm:text-[30px]">Pick a time that suits you.</h3>
+                <p className="mt-2 text-[14.5px]" style={{ color: STONE }}>Thirty minutes, on video, in your timezone. The link lands in your inbox the moment you choose.</p>
+                <div className="calendly-inline-widget mt-4" data-url={calendlyUrl} style={{ minWidth: "320px", height: "680px" }} />
+                <div className="mt-2 text-center text-[12.5px]" style={{ color: MUTE }}>Calendar not loading? <a href={calendlyUrl} target="_blank" rel="noopener" className="font-semibold underline underline-offset-4" style={{ color: INK }}>Open it in a new tab</a>.</div>
               </div>
-              <div className="relative mt-8 flex items-center gap-3"><Avatar name="Zia Hussain" src={ZIA} size={44} /><div><div className="text-[14px] font-semibold">Zia Hussain</div><div className="text-[12.5px]" style={{ color: "rgba(255,255,255,0.6)" }}>I'll walk you through it myself on the call.</div></div></div>
-            </div>
+            )}
+          </div>
+
+          {/* the receipt (desktop: sticky beside the form) */}
+          <div className="hidden lg:sticky lg:top-24 lg:block">
+            <div className="mx-auto max-w-[400px]" style={{ filter: "drop-shadow(0 30px 40px rgba(20,18,16,0.18)) drop-shadow(0 2px 3px rgba(20,18,16,0.08))", transform: "rotate(-1.2deg)" }}>{receipt}</div>
           </div>
         </div>
       </section>
 
       {/* ============================================================ HOW */}
-      <section id="how" className="mx-auto max-w-[1120px] scroll-mt-20 px-6 pt-24 sm:pt-32">
+      <section id="how" className="mx-auto max-w-[1120px] scroll-mt-20 px-6 pt-28 sm:pt-36">
         <motion.div {...reveal()} className="mx-auto max-w-[680px] text-center"><Eyebrow>How it works</Eyebrow><h2 style={{ fontFamily: DISPLAY }} className="mt-5 text-[32px] font-bold leading-[1.05] tracking-[-0.03em] sm:text-[44px]">Thirty minutes with you. Then a report you keep.</h2></motion.div>
         <div className="mt-14 grid gap-6 md:grid-cols-3">
           {[
@@ -507,23 +579,20 @@ const AuditPage: React.FC = () => {
       </section>
 
       {/* =========================================================== FILMS */}
-      <section id="proof" className="on-dark relative mt-24 scroll-mt-20 overflow-hidden sm:mt-32" style={{ background: INK, color: "#fff" }}>
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[600px]" style={{ background: "radial-gradient(50% 60% at 50% 0%, rgba(236,91,43,0.35), transparent 70%)" }} />
-        <div className="relative mx-auto max-w-[1120px] px-6 py-20 sm:py-28">
-          <motion.div {...reveal()} className="mx-auto max-w-[640px] text-center"><Eyebrow dark>Owners who did this first</Eyebrow><h2 style={{ fontFamily: DISPLAY }} className="mt-5 text-[32px] font-bold leading-[1.05] tracking-[-0.03em] sm:text-[44px]">Don't take my word for it.</h2></motion.div>
-          <div className="mx-auto mt-12 grid max-w-[960px] gap-5 sm:grid-cols-3">
-            <motion.div {...reveal()}><Film id="josh" label="Owner, Fast Track · US" quote="It took them three weeks, after I'd tried for two years." /></motion.div>
-            <motion.div {...reveal(0.06)}><Film id="reema" label="Repeat client · funnel and quiz system" quote="This is the first time it was built right." /></motion.div>
-            <motion.div {...reveal(0.12)}><Film id="krystof" label="Payments client · off-session payments" quote="What they built is earning us more per customer." /></motion.div>
-          </div>
-          <motion.div {...reveal()} className="mx-auto mt-14 grid max-w-[880px] grid-cols-2 gap-6 sm:grid-cols-4">
-            {[[PROOF.projects, "projects shipped"], [PROOF.clients, "owners helped"], [PROOF.countries, "countries"], [PROOF.reviews, "five-star reviews"]].map(([n, l]) => <div key={l} className="text-center"><div style={{ fontFamily: DISPLAY }} className="text-[40px] font-bold leading-none tracking-[-0.04em] sm:text-[48px]">{n}</div><div className="mt-2 text-[13.5px]" style={{ color: "rgba(255,255,255,0.6)" }}>{l}</div></div>)}
-          </motion.div>
+      <section id="proof" className="scroll-mt-20 pt-28 sm:pt-36">
+        <div className="mx-auto max-w-[1120px] px-6">
+          <motion.div {...reveal()} className="mx-auto max-w-[640px] text-center"><Eyebrow>Client stories</Eyebrow><h2 style={{ fontFamily: DISPLAY }} className="mt-5 text-[32px] font-bold leading-[1.05] tracking-[-0.03em] sm:text-[44px]">Hear it from them.</h2><p className="mx-auto mt-4 max-w-[48ch] text-[16px] leading-[1.55]" style={{ color: STONE }}>Three owners, on camera, in their own words.</p></motion.div>
         </div>
+        <motion.div {...reveal(0.06)} className="noscroll mx-auto mt-12 flex max-w-[1000px] snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-6 pt-8 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible lg:mt-14">
+          {FILMS.map((f, i) => <Film key={f.id} id={f.id} quote={f.quote} role={f.role} lift={i === 1} />)}
+        </motion.div>
+        <motion.div {...reveal()} className="mx-auto mt-10 grid max-w-[880px] grid-cols-2 gap-6 px-6 sm:grid-cols-4">
+          {[[PROOF.projects, "projects shipped"], [PROOF.clients, "owners helped"], [PROOF.countries, "countries"], [PROOF.reviews, "five-star reviews"]].map(([n, l]) => <div key={l} className="text-center"><div style={{ fontFamily: DISPLAY }} className="text-[40px] font-bold leading-none tracking-[-0.04em] sm:text-[48px]">{n}</div><div className="mt-2 text-[13.5px]" style={{ color: STONE }}>{l}</div></div>)}
+        </motion.div>
       </section>
 
       {/* ============================================================= FAQ */}
-      <section id="faq" className="mx-auto max-w-[1120px] scroll-mt-20 px-6 pt-24 sm:pt-32">
+      <section id="faq" className="mx-auto max-w-[1120px] scroll-mt-20 px-6 pt-28 sm:pt-36">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
           <motion.div {...reveal()}><Eyebrow>Before you book</Eyebrow><h2 style={{ fontFamily: DISPLAY }} className="mt-5 text-[32px] font-bold leading-[1.05] tracking-[-0.03em] sm:text-[40px]">The things owners ask me first.</h2><p className="mt-4 max-w-[36ch] text-[15px] leading-[1.6]" style={{ color: STONE }}>If yours isn't here, ask it on the call. There's no wrong question.</p></motion.div>
           <motion.div {...reveal(0.06)} className="space-y-3">
@@ -538,7 +607,7 @@ const AuditPage: React.FC = () => {
       </section>
 
       {/* ======================================================= FINAL ASK */}
-      <section className="relative mx-auto max-w-[1120px] px-6 pb-10 pt-24 sm:pt-32">
+      <section className="relative mx-auto max-w-[1120px] px-6 pb-10 pt-28 sm:pt-36">
         <div className="on-dark relative overflow-hidden rounded-[28px] px-6 py-16 text-center sm:py-24" style={{ background: INK2, color: "#fff" }}>
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3" style={{ background: "radial-gradient(60% 80% at 50% 100%, rgba(236,91,43,0.55), transparent 70%)" }} />
           <motion.div {...reveal()} className="relative">
