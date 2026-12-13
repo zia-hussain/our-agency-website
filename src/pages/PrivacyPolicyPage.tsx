@@ -1,10 +1,10 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import SEO from "../components/common/SEO";
 import PageTransition from "../components/common/PageTransition";
 import AnimatedSection from "../components/common/AnimatedSection";
 import LegalTOC from "../components/common/LegalTOC";
 import DocumentProgress from "../components/common/DocumentProgress";
-import { Shield, Mail, Phone } from "lucide-react";
+import { Shield, Mail, Phone, Trash2 } from "lucide-react";
 import { COMPANY } from "../config/constants.js";
 
 const TOC_ITEMS = [
@@ -16,23 +16,37 @@ const TOC_ITEMS = [
   { id: "cookies-and-tracking-technologies", label: "6. Cookies and Tracking Technologies" },
   { id: "email-preferences-and-consent", label: "7. Email Preferences and Consent" },
   { id: "service-providers", label: "8. Service Providers" },
-  { id: "your-rights-and-choices", label: "9. Your Rights and Choices" },
-  { id: "data-retention", label: "10. Data Retention" },
-  { id: "international-data-transfers", label: "11. International Data Transfers" },
-  { id: "childrens-privacy", label: "12. Children's Privacy" },
-  { id: "changes-to-this-privacy-policy", label: "13. Changes to This Privacy Policy" },
-  { id: "contact-us", label: "14. Contact Us" },
+  { id: "whatsapp-business-platform", label: "9. WhatsApp Business Platform" },
+  { id: "your-rights-and-choices", label: "10. Your Rights and Choices" },
+  { id: "data-deletion", label: "11. Requesting Deletion of Your Data" },
+  { id: "data-retention", label: "12. Data Retention" },
+  { id: "international-data-transfers", label: "13. International Data Transfers" },
+  { id: "childrens-privacy", label: "14. Children's Privacy" },
+  { id: "changes-to-this-privacy-policy", label: "15. Changes to This Privacy Policy" },
+  { id: "contact-us", label: "16. Contact Us" },
 ];
 
 const PrivacyPolicyPage: React.FC = () => {
   const contentRef = useRef<HTMLElement>(null);
+
+  // Links such as /privacy-policy#data-deletion (the data deletion link we
+  // give Meta) should open on that section. ScrollToTop resets every route
+  // to the top first, so jump to the requested heading once the page is in.
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (!id) return;
+    const timer = window.setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ block: "start" });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   return (
     <PageTransition>
       <DocumentProgress targetRef={contentRef} />
       <SEO
         title="Privacy Policy | Zumetrix Labs - Data Protection & Privacy"
-        description="Learn how Zumetrix Labs collects, uses, stores, and protects personal data submitted through our website, forms, and email services."
+        description="Learn how Zumetrix Labs collects, uses, stores, and protects personal data submitted through our website, forms, email services, and the WhatsApp Business Platform, and how to request its deletion."
         keywords="privacy policy, data protection, Zumetrix Labs privacy, personal data, GDPR compliance"
         url="https://zumetrix.com/privacy-policy"
       />
@@ -57,7 +71,7 @@ const PrivacyPolicyPage: React.FC = () => {
             </h1>
 
             <p className="text-xl text-muted-foreground leading-relaxed">
-              Last updated: November 6, 2026
+              Last updated: December 13, 2026
             </p>
           </AnimatedSection>
         </div>
@@ -201,7 +215,73 @@ const PrivacyPolicyPage: React.FC = () => {
                 aggregated website measurement.
               </p>
 
-              <h2 id="your-rights-and-choices">9. Your Rights and Choices</h2>
+              <h2 id="whatsapp-business-platform">9. WhatsApp Business Platform</h2>
+              <p>
+                We build software for businesses (our clients). Our clients can
+                connect their WhatsApp Business account to the software we
+                provide them through Meta&apos;s WhatsApp Business Platform,
+                using our Meta app, {COMPANY.name}.
+              </p>
+
+              <h3>What we receive</h3>
+              <p>When a client connects, we receive on the client&apos;s behalf:</p>
+              <ul>
+                <li>
+                  The WhatsApp Business account and phone number details, and
+                  the client&apos;s message templates
+                </li>
+                <li>
+                  The messages exchanged between the client and their
+                  customers: text, photos, documents and other media, with
+                  delivery and read status
+                </li>
+                <li>
+                  If the client chooses to share it while connecting, up to six
+                  months of their earlier WhatsApp chats
+                </li>
+              </ul>
+
+              <h3>How we use it</h3>
+              <p>
+                Only to provide the client&apos;s own service: showing
+                conversations in the client&apos;s system, sending replies and
+                approved message templates when the client&apos;s staff choose
+                to, and linking conversations to the client&apos;s enquiries
+                and records. We do not sell this data, do not use it for
+                advertising, and do not use it to build profiles for anyone
+                else.
+              </p>
+
+              <h3>Who is responsible</h3>
+              <p>
+                For this data our client is the data controller, and{" "}
+                {COMPANY.name} processes it on the client&apos;s instructions.
+              </p>
+
+              <h3>Where it is kept and who else processes it</h3>
+              <p>
+                In the client&apos;s own systems (for example their Airtable
+                base) and with our hosting provider, Vercel. If a client turns
+                on AI-suggested replies, message text is sent to the AI provider
+                the client has chosen (for example OpenAI) only to draft the
+                suggestion. Access tokens are stored as encrypted secrets.
+              </p>
+
+              <h3>How long we keep it</h3>
+              <p>
+                For as long as the client&apos;s account stays connected. When a
+                client disconnects, we delete what we hold within 30 days,
+                unless the client keeps it in their own systems.
+              </p>
+
+              <h3>Disconnecting</h3>
+              <p>
+                A business can disconnect our app at any time from Meta Business
+                Settings or WhatsApp Manager. This stops our access straight
+                away.
+              </p>
+
+              <h2 id="your-rights-and-choices">10. Your Rights and Choices</h2>
               <p>You have the right to:</p>
               <ul>
                 <li>Access and update your personal information</li>
@@ -210,14 +290,55 @@ const PrivacyPolicyPage: React.FC = () => {
                 <li>Object to certain processing activities</li>
               </ul>
 
-              <h2 id="data-retention">10. Data Retention</h2>
+              <h2 id="data-deletion">11. Requesting Deletion of Your Data</h2>
+              <p>
+                You can ask us to delete the personal data we hold about you,
+                including data received through the WhatsApp Business Platform.
+              </p>
+              <ol>
+                <li>
+                  Email <a href={`mailto:${COMPANY.email}?subject=Data%20deletion%20request`}>{COMPANY.email}</a>{" "}
+                  with the subject &ldquo;Data deletion request&rdquo;.
+                </li>
+                <li>
+                  Include the email address, phone number or WhatsApp number
+                  the request concerns, and the business name if it relates to
+                  one of our clients.
+                </li>
+                <li>
+                  We respond without undue delay, and within one month at the
+                  latest, and let you know when it is done.
+                </li>
+              </ol>
+              <p>
+                If you are a customer of one of our clients, we pass your
+                request to that business and delete what we hold for them as
+                they instruct.
+              </p>
+
+              <div className="not-prose rounded-xl border border-border/60 bg-card/20 p-6 mt-8 shadow-[0_25px_50px_-28px_rgba(0,0,0,0.55)]">
+                <div className="flex items-start gap-3">
+                  <Trash2 size={20} className="text-primary mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-foreground font-semibold">Data deletion request</p>
+                    <a
+                      href={`mailto:${COMPANY.email}?subject=Data%20deletion%20request`}
+                      className="text-primary hover:underline"
+                    >
+                      {COMPANY.email}
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <h2 id="data-retention">12. Data Retention</h2>
               <p>
                 We retain your personal information only for as long as
                 necessary to fulfill the purposes outlined in this Privacy
                 Policy, unless a longer retention period is required by law.
               </p>
 
-              <h2 id="international-data-transfers">11. International Data Transfers</h2>
+              <h2 id="international-data-transfers">13. International Data Transfers</h2>
               <p>
                 Your information may be transferred to and processed in
                 countries other than your own. We ensure appropriate safeguards
@@ -225,21 +346,21 @@ const PrivacyPolicyPage: React.FC = () => {
                 transfers.
               </p>
 
-              <h2 id="childrens-privacy">12. Children's Privacy</h2>
+              <h2 id="childrens-privacy">14. Children's Privacy</h2>
               <p>
                 Our services are not directed to individuals under the age of
                 16. We do not knowingly collect personal information from
                 children under 16.
               </p>
 
-              <h2 id="changes-to-this-privacy-policy">13. Changes to This Privacy Policy</h2>
+              <h2 id="changes-to-this-privacy-policy">15. Changes to This Privacy Policy</h2>
               <p>
                 We may update this Privacy Policy from time to time. We will
                 notify you of any material changes by posting the new Privacy
                 Policy on this page and updating the "Last updated" date.
               </p>
 
-              <h2 id="contact-us">14. Contact Us</h2>
+              <h2 id="contact-us">16. Contact Us</h2>
               <p>
                 If you have any questions about this Privacy Policy or our
                 privacy practices, please contact us:
